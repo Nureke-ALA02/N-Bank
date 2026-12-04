@@ -39,6 +39,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.equals("/auth/login")
                 || path.equals("/users/register")
                 || path.equals("/users/login");
+
     }
 
     @Override
