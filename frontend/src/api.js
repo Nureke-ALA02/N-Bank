@@ -19,7 +19,7 @@ export async function apiRequest(path, options = {}) {
   });
 
   const text = await response.text();
-  let data = null;
+  let data;
 
   try {
     data = text ? JSON.parse(text) : null;
@@ -28,13 +28,11 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
-    if (response.status === 401 && token) {
-      sessionStorage.removeItem("token");
-      sessionStorage.removeItem("user");
-    }
-
     throw new Error(
-      data?.message || data?.detail || `Ошибка HTTP ${response.status}`
+      data?.message ||
+        data?.detail ||
+        (typeof data === "string" && data) ||
+        `Ошибка HTTP ${response.status}`
     );
   }
 

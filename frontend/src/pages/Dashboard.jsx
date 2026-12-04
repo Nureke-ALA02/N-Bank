@@ -4,12 +4,13 @@ import { useNavigate } from "react-router-dom";
 export default function Dashboard() {
   const navigate = useNavigate();
 
-  let user = {};
-  try {
-    user = JSON.parse(sessionStorage.getItem("user") || "{}");
-  } catch {
-    user = {};
-  }
+  const user = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("user") || "{}");
+    } catch {
+      return {};
+    }
+  })();
 
   function logout() {
     sessionStorage.removeItem("token");
@@ -20,7 +21,10 @@ export default function Dashboard() {
   return (
     <main className="dashboard">
       <header className="topbar">
-        <div className="brand"><span>N</span> N-Bank</div>
+        <div className="brand">
+          <span>N</span> N-Bank
+        </div>
+
         <button className="logout-button" onClick={logout}>
           Logout
         </button>
@@ -28,7 +32,7 @@ export default function Dashboard() {
 
       <section className="welcome">
         <p className="eyebrow">PERSONAL BANKING</p>
-        <h1>Welcome, {user.name || "Customer"}!</h1>
+        <h1>Welcome, {user.name || user.firstName || "Customer"}!</h1>
         <p className="muted">
           Управляйте своим банковским аккаунтом в одном месте.
         </p>
@@ -38,13 +42,17 @@ export default function Dashboard() {
         <article className="dashboard-card balance-card">
           <p>Account balance</p>
           <h2>Not connected yet</h2>
-          <span>Баланс появится после подключения защищённого API счёта.</span>
+          <span>
+            Баланс появится после подключения защищённого API счёта.
+          </span>
         </article>
 
         <article className="dashboard-card">
           <p className="card-icon">◉</p>
           <h3>Profile</h3>
-          <p className="muted">Email: {user.email || "Не указан"}</p>
+          <p className="muted">
+            Email: {user.email || "Не указан"}
+          </p>
           <span>Информация о текущем пользователе.</span>
         </article>
 
@@ -52,19 +60,22 @@ export default function Dashboard() {
           <p className="card-icon">↗</p>
           <h3>Transactions</h3>
           <p className="muted">История операций</p>
-          <span>Функция будет подключена к существующему API.</span>
+          <span>
+            Функция будет подключена к существующему API.
+          </span>
         </article>
 
         <article className="dashboard-card">
           <p className="card-icon">＋</p>
-          <h3>Bank accounts</h3>
           <p className="muted">Управление счетами</p>
-          <span>Функция будет подключена к существующему API.</span>
+          <span>
+            Функция будет подключена к существующему API.
+          </span>
         </article>
       </section>
 
       <p className="dashboard-note">
-        Демонстрационная панель. Баланс и операции не подменяются тестовыми данными.
+        Демонстрационная панель. Баланс и операции пока не подключены.
       </p>
     </main>
   );
