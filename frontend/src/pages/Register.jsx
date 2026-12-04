@@ -47,7 +47,11 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const { confirmPassword, ...request } = form;
+      const request = Object.fromEntries(
+        Object.entries(form).filter(
+          ([key]) => key !== "confirmPassword"
+        )
+      );
 
       await apiRequest("/auth/register", {
         method: "POST",
@@ -66,7 +70,10 @@ export default function Register() {
   return (
     <main className="auth-page">
       <section className="auth-card register-card">
-        <div className="brand"><span>N</span> N-Bank</div>
+        <div className="brand">
+          <span>N</span> N-Bank
+        </div>
+
         <p className="eyebrow">GET STARTED</p>
         <h1>Create account</h1>
         <p className="muted">Создайте свой банковский аккаунт.</p>
@@ -101,6 +108,7 @@ export default function Register() {
             placeholder="12 цифр"
             minLength={12}
             maxLength={12}
+            pattern="[0-9]{12}"
             required
           />
 
