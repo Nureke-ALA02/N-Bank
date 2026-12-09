@@ -37,4 +37,12 @@ build/
 ### Mac OS ###
 .DS_Store
 
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Frontend environment files
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
