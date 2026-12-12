@@ -1,5 +1,5 @@
 
-const API_URL = "http://localhost:8080";
+const API_URL = "https://nbank-backend.onrender.com";
 
 export async function apiRequest(path, options = {}) {
   const token = sessionStorage.getItem("token");
