@@ -79,8 +79,6 @@ public class SecurityConfig {
         configuration.setAllowedHeaders(List.of(
                 "Authorization", "Content-Type", "Accept"
         ));
-
-        // Разрешаем передачу учётных данных в запросах.
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
