@@ -5,6 +5,7 @@ import { apiRequest } from "../api";
 
 export default function Login() {
   const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -24,20 +25,27 @@ export default function Login() {
     try {
       const data = await apiRequest("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
       });
 
       if (!data?.token) {
-        throw new Error("Backend не вернул токен.");
+        throw new Error("Сервер не вернул токен авторизации.");
       }
 
-      sessionStorage.setItem("token", data.token);
-      sessionStorage.setItem(
-        "user",
-        JSON.stringify({ email: data.email, name: data.name })
-      );
+      const user = {
+        email: data.email || email.trim(),
+        firstName: data.firstName || data.name || "",
+        lastName: data.lastName || "",
+        name: data.name || data.firstName || "",
+      };
 
-      navigate("/dashboard");
+      sessionStorage.setItem("token", data.token);
+      sessionStorage.setItem("user", JSON.stringify(user));
+
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Не удалось выполнить вход.");
     } finally {
@@ -48,10 +56,15 @@ export default function Login() {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <div className="brand"><span>N</span> N-Bank</div>
+        <div className="brand">
+          <span>N</span> N-Bank
+        </div>
+
         <p className="eyebrow">YOUR MONEY, YOUR CONTROL</p>
         <h1>Welcome back</h1>
-        <p className="muted">Войдите в свой банковский аккаунт.</p>
+        <p className="muted">
+          Войдите в свой банковский аккаунт.
+        </p>
 
         <form onSubmit={handleSubmit}>
           <label htmlFor="email">Email</label>
@@ -60,7 +73,7 @@ export default function Login() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
             required
           />
@@ -71,20 +84,29 @@ export default function Login() {
             type="password"
             autoComplete="current-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             placeholder="Введите пароль"
             required
           />
 
-          {error && <p className="error">{error}</p>}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
 
-          <button className="primary-button" disabled={loading}>
-            {loading ? "Вход..." : "Login"}
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? "Вход..." : "Войти"}
           </button>
         </form>
 
         <p className="auth-footer">
-          Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
+          Нет аккаунта?{" "}
+          <Link to="/register">Зарегистрироваться</Link>
         </p>
       </section>
     </main>
