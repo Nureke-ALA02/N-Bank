@@ -6,36 +6,47 @@ export async function apiRequest(path, options = {}) {
 
   const headers = {
     "Content-Type": "application/json",
-    ...(options.headers || {}),
+    ...options.headers,
   };
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  let response;
+
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      "Не удалось подключиться к серверу. Проверь, запущен ли Spring Boot."
+    );
+  }
 
   const text = await response.text();
   let data = null;
 
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = text;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
   }
 
   if (!response.ok) {
-    if (response.status === 401 && token) {
-      sessionStorage.removeItem("token");
-      sessionStorage.removeItem("user");
-    }
+    const message =
+      typeof data === "string"
+        ? data
+        : data?.message ||
+          data?.detail ||
+          data?.error ||
+          `Ошибка HTTP ${response.status}`;
 
-    throw new Error(
-      data?.message || data?.detail || `Ошибка HTTP ${response.status}`
-    );
+    throw new Error(message);
   }
 
   return data;

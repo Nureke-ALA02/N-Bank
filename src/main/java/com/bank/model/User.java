@@ -15,14 +15,14 @@ public class User {
     @Column(nullable = false, unique = true, length = 12)
     private String iin;
 
-    @Column(nullable = false)
-    private String firstname;
+    @Column(name = "first_name", nullable = false)
+    private String firstName;
 
-    @Column(nullable = false)
-    private String lastname;
+    @Column(name = "last_name", nullable = false)
+    private String lastName;
 
-    @Column(nullable = false)
-    private LocalDate brithDate;
+    @Column(name = "birth_date", nullable = false)
+    private LocalDate birthDate;
 
     @Column(nullable = false, unique = true)
     private String email;
@@ -44,9 +44,9 @@ public class User {
 
         this.id = id;
         this.iin = iin;
-        this.firstname = firstname;
-        this.lastname = lastname;
-        this.brithDate = brithDate;
+        this.firstName = firstname;
+        this.lastName = lastname;
+        this.birthDate = brithDate;
         this.email = email;
         this.password = password;
     }
@@ -68,27 +68,27 @@ public class User {
     }
 
     public String getFirstname() {
-        return firstname;
+        return firstName;
     }
 
     public void setFirstname(String firstname) {
-        this.firstname = firstname;
+        this.firstName = firstname;
     }
 
     public String getLastname() {
-        return lastname;
+        return lastName;
     }
 
     public void setLastname(String lastname) {
-        this.lastname = lastname;
+        this.lastName = lastname;
     }
 
     public LocalDate getBrithDate() {
-        return brithDate;
+        return birthDate;
     }
 
     public void setBrithDate(LocalDate brithDate) {
-        this.brithDate = brithDate;
+        this.birthDate = brithDate;
     }
 
     public String getEmail() {
