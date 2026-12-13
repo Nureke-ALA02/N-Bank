@@ -1,11 +1,9 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { apiRequest } from "../api";
+import { apiRequest } from "../api.js";
 
 export default function Register() {
   const navigate = useNavigate();
-
   const [form, setForm] = useState({
     iin: "",
     firstName: "",
@@ -15,13 +13,13 @@ export default function Register() {
     password: "",
     confirmPassword: "",
   });
-
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [loading, setLoading] = useState(false);
 
   function updateField(event) {
-    setForm({ ...form, [event.target.name]: event.target.value });
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
   }
 
   async function handleSubmit(event) {
@@ -29,13 +27,13 @@ export default function Register() {
     setError("");
     setSuccess("");
 
-    if (Object.values(form).some((value) => !value.trim())) {
-      setError("Заполните все поля.");
+    if (!/^\d{12}$/.test(form.iin)) {
+      setError("ИИН должен состоять из 12 цифр.");
       return;
     }
 
     if (form.password.length < 8) {
-      setError("Пароль должен содержать минимум 8 символов.");
+      setError("Пароль должен содержать не менее 8 символов.");
       return;
     }
 
@@ -47,19 +45,14 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const request = Object.fromEntries(
-        Object.entries(form).filter(
-          ([key]) => key !== "confirmPassword"
-        )
-      );
-
+      const { confirmPassword, ...payload } = form;
       await apiRequest("/auth/register", {
         method: "POST",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       });
 
-      setSuccess("Регистрация успешна! Теперь войдите в аккаунт.");
-      setTimeout(() => navigate("/login"), 1200);
+      setSuccess("Регистрация прошла успешно. Переходим ко входу…");
+      setTimeout(() => navigate("/login", { replace: true }), 1200);
     } catch (err) {
       setError(err.message || "Не удалось зарегистрироваться.");
     } finally {
@@ -68,107 +61,135 @@ export default function Register() {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card register-card">
-        <div className="brand">
-          <span>N</span> N-Bank
+    <main className="auth-page register-page">
+      <section className="auth-promo">
+        <Link to="/login" className="brand auth-brand">
+          <span className="brand-mark">N</span>
+          <span>N-Bank<span className="brand-dot">.</span></span>
+        </Link>
+
+        <div className="promo-content">
+          <span className="promo-tag">НАЧНИТЕ СЕГОДНЯ</span>
+          <h1>Финансы,<br />которые работают<br />на вас.</h1>
+          <p>Создайте аккаунт N-Bank и получите удобный инструмент управления своими деньгами.</p>
         </div>
 
-        <p className="eyebrow">GET STARTED</p>
-        <h1>Create account</h1>
-        <p className="muted">Создайте свой банковский аккаунт.</p>
+        <div className="promo-footer">© 2026 N-Bank</div>
+        <div className="promo-circle circle-one" />
+        <div className="promo-circle circle-two" />
+      </section>
 
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="firstName">Name</label>
-          <input
-            id="firstName"
-            name="firstName"
-            value={form.firstName}
-            onChange={updateField}
-            placeholder="Имя"
-            required
-          />
+      <section className="auth-form-side">
+        <div className="auth-form-wrap register-form-wrap">
+          <div className="auth-mobile-brand brand">
+            <span className="brand-mark">N</span>
+            <span>N-Bank<span className="brand-dot">.</span></span>
+          </div>
 
-          <label htmlFor="lastName">Last name</label>
-          <input
-            id="lastName"
-            name="lastName"
-            value={form.lastName}
-            onChange={updateField}
-            placeholder="Фамилия"
-            required
-          />
+          <span className="eyebrow">НОВЫЙ АККАУНТ</span>
+          <h2>Регистрация</h2>
+          <p className="muted auth-subtitle">Заполните данные для создания аккаунта.</p>
 
-          <label htmlFor="iin">IIN</label>
-          <input
-            id="iin"
-            name="iin"
-            value={form.iin}
-            onChange={updateField}
-            placeholder="12 цифр"
-            minLength={12}
-            maxLength={12}
-            pattern="[0-9]{12}"
-            required
-          />
+          {error && <div className="alert alert-error">{error}</div>}
+          {success && <div className="alert alert-success">{success}</div>}
 
-          <label htmlFor="birthDate">Date of birth</label>
-          <input
-            id="birthDate"
-            name="birthDate"
-            type="date"
-            value={form.birthDate}
-            onChange={updateField}
-            required
-          />
+          <form className="form-stack" onSubmit={handleSubmit}>
+            <label htmlFor="reg-iin">ИИН</label>
+            <input
+              id="reg-iin"
+              name="iin"
+              inputMode="numeric"
+              maxLength={12}
+              placeholder="12 цифр"
+              value={form.iin}
+              onChange={updateField}
+              required
+            />
 
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={updateField}
-            placeholder="you@example.com"
-            required
-          />
+            <div className="form-two-columns">
+              <div className="form-stack">
+                <label htmlFor="reg-first-name">Имя</label>
+                <input
+                  id="reg-first-name"
+                  name="firstName"
+                  autoComplete="given-name"
+                  placeholder="Ваше имя"
+                  value={form.firstName}
+                  onChange={updateField}
+                  required
+                />
+              </div>
+              <div className="form-stack">
+                <label htmlFor="reg-last-name">Фамилия</label>
+                <input
+                  id="reg-last-name"
+                  name="lastName"
+                  autoComplete="family-name"
+                  placeholder="Ваша фамилия"
+                  value={form.lastName}
+                  onChange={updateField}
+                  required
+                />
+              </div>
+            </div>
 
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={updateField}
-            minLength={8}
-            required
-          />
+            <label htmlFor="reg-birth-date">Дата рождения</label>
+            <input
+              id="reg-birth-date"
+              type="date"
+              name="birthDate"
+              value={form.birthDate}
+              onChange={updateField}
+              required
+            />
 
-          <label htmlFor="confirmPassword">Confirm password</label>
-          <input
-            id="confirmPassword"
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            value={form.confirmPassword}
-            onChange={updateField}
-            minLength={8}
-            required
-          />
+            <label htmlFor="reg-email">Электронная почта</label>
+            <input
+              id="reg-email"
+              type="email"
+              name="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={form.email}
+              onChange={updateField}
+              required
+            />
 
-          {error && <p className="error">{error}</p>}
-          {success && <p className="success">{success}</p>}
+            <label htmlFor="reg-password">Пароль</label>
+            <input
+              id="reg-password"
+              type="password"
+              name="password"
+              autoComplete="new-password"
+              placeholder="Минимум 8 символов"
+              value={form.password}
+              onChange={updateField}
+              minLength={8}
+              required
+            />
 
-          <button className="primary-button" disabled={loading}>
-            {loading ? "Регистрация..." : "Register"}
-          </button>
-        </form>
+            <label htmlFor="reg-confirm-password">Повторите пароль</label>
+            <input
+              id="reg-confirm-password"
+              type="password"
+              name="confirmPassword"
+              autoComplete="new-password"
+              placeholder="Введите пароль ещё раз"
+              value={form.confirmPassword}
+              onChange={updateField}
+              minLength={8}
+              required
+            />
 
-        <p className="auth-footer">
-          Уже есть аккаунт? <Link to="/login">Войти</Link>
-        </p>
+            <button className="primary-button auth-submit" disabled={loading}>
+              {loading ? "Создаём аккаунт…" : "Создать аккаунт"} <span>→</span>
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            Уже есть аккаунт? <Link to="/login">Войти</Link>
+          </p>
+        </div>
       </section>
     </main>
   );

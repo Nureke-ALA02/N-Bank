@@ -22,6 +22,9 @@ public class Transaction {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
+    @Column(name = "date", nullable = false)
+    private LocalDateTime date;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -33,11 +36,28 @@ public class Transaction {
             Account account,
             String type,
             BigDecimal amount) {
+
         this.id = id;
         this.account = account;
         this.type = type;
         this.amount = amount;
-        this.createdAt = LocalDateTime.now();
+
+        LocalDateTime now = LocalDateTime.now();
+        this.date = now;
+        this.createdAt = now;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+
+        if (date == null) {
+            date = now;
+        }
+
+        if (createdAt == null) {
+            createdAt = now;
+        }
     }
 
     public Long getId() {
@@ -54,6 +74,10 @@ public class Transaction {
 
     public BigDecimal getAmount() {
         return amount;
+    }
+
+    public LocalDateTime getDate() {
+        return date;
     }
 
     public LocalDateTime getCreatedAt() {

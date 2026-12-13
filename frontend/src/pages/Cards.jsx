@@ -1,171 +1,127 @@
-
 import { useCallback, useEffect, useState } from "react";
-import { CreditCard, Plus, RefreshCw } from "lucide-react";
-import { apiRequest } from "../api";
+import { apiRequest } from "../api.js";
 
 export default function Cards() {
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   const loadCards = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
     try {
-      const data = await apiRequest("/cards/my");
-      setCards(Array.isArray(data) ? data : []);
+      setError("");
+      const result = await apiRequest("/cards/my");
+      setCards(Array.isArray(result) ? result : []);
     } catch (err) {
-      setError(
-        err.message || "Не удалось загрузить карты."
-      );
+      setError(err.message || "Не удалось загрузить карты.");
     } finally {
       setLoading(false);
     }
   }, []);
 
+  useEffect(() => {
+    loadCards();
+  }, [loadCards]);
+
   async function createCard() {
     setCreating(true);
     setError("");
+    setMessage("");
 
     try {
-      await apiRequest("/cards", {
-        method: "POST",
-      });
-
+      await apiRequest("/cards", { method: "POST" });
+      setMessage("Новая карта создана.");
       await loadCards();
     } catch (err) {
-      setError(
-        err.message || "Не удалось создать карту."
-      );
+      setError(err.message || "Не удалось создать карту.");
     } finally {
       setCreating(false);
     }
   }
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function initializeCards() {
-      try {
-        const data = await apiRequest("/cards/my");
-
-        if (cancelled) return;
-
-        setCards(Array.isArray(data) ? data : []);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err.message || "Не удалось загрузить карты."
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    initializeCards();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
-    <main className="cards-page">
-      <div className="cards-heading">
+    <div className="page-stack">
+      <section className="page-title page-title-actions">
         <div>
-          <p>БАНКОВСКИЕ ПРОДУКТЫ</p>
+          <div className="eyebrow">БАНКОВСКИЕ ПРОДУКТЫ</div>
           <h1>Мои карты</h1>
-          <span>
-            Управляйте своими картами N-Bank
-          </span>
+          <p className="muted">Ваши карты и управление ими.</p>
         </div>
-
-        <button
-          type="button"
-          onClick={createCard}
-          disabled={creating}
-        >
-          <Plus size={18} />
-          {creating ? "Создаём..." : "Создать карту"}
+        <button className="primary-button compact-button" onClick={createCard} disabled={creating}>
+          {creating ? "Создание…" : "+ Выпустить карту"}
         </button>
-      </div>
+      </section>
 
-      {error && (
-        <div role="alert" className="dashboard-message error-message">
-          <p>{error}</p>
-          <button type="button" onClick={loadCards}>
-            Повторить
-          </button>
-        </div>
-      )}
+      {error && <div className="alert alert-error">{error}</div>}
+      {message && <div className="alert alert-success">{message}</div>}
 
       {loading ? (
-        <p>Загружаем карты...</p>
+        <section className="panel empty-state">Загружаем карты…</section>
       ) : cards.length === 0 ? (
-        <section className="cards-empty">
-          <CreditCard size={44} />
+        <section className="panel empty-state">
+          <div className="empty-icon">▣</div>
           <h2>У вас пока нет карт</h2>
-          <p>
-            Создайте демонстрационную карту, чтобы она
-            появилась здесь.
-          </p>
-
-          <button
-            type="button"
-            onClick={createCard}
-            disabled={creating}
-          >
-            {creating
-              ? "Создаём..."
-              : "Создать первую карту"}
+          <p>Выпустите первую карту, чтобы она появилась в этом разделе.</p>
+          <button className="primary-button" onClick={createCard} disabled={creating}>
+            {creating ? "Создание…" : "Выпустить первую карту"}
           </button>
         </section>
       ) : (
-        <section className="cards-grid">
-          {cards.map((card) => (
-            <article className="bank-card" key={card.id}>
+        <div className="cards-grid">
+          {cards.map((card, index) => (
+            <article className={`bank-card bank-card-${index % 3}`} key={card.id}>
               <div className="bank-card-top">
-                <strong>N-BANK</strong>
-                <CreditCard size={26} />
+                <span className="bank-card-brand">N-Bank<span>.</span></span>
+                <span className="bank-card-chip">▦</span>
               </div>
-
-              <span className="bank-card-label">
-                DEMO CARD · НЕ ДЛЯ ПЛАТЕЖЕЙ
-              </span>
-
-              <h2>{card.maskedNumber || "Номер не указан"}</h2>
-
+              <div className="bank-card-number">{card.maskedNumber || "•••• •••• •••• ••••"}</div>
               <div className="bank-card-bottom">
                 <div>
-                  <small>ДЕРЖАТЕЛЬ КАРТЫ</small>
-                  <p>{card.cardholder || "Не указан"}</p>
+                  <span>ВЛАДЕЛЕЦ КАРТЫ</span>
+                  <strong>{card.cardholder || "N-Bank Client"}</strong>
                 </div>
-
-                <span>
-                  {card.status === "ACTIVE"
-                    ? "Активна"
-                    : card.status || "Статус не указан"}
-                </span>
+                <div>
+                  <span>СТАТУС</span>
+                  <strong>{card.status || "Активна"}</strong>
+                </div>
               </div>
+              <div className="card-watermark">N</div>
             </article>
           ))}
-        </section>
+        </div>
       )}
 
-      <button
-        className="cards-refresh"
-        type="button"
-        onClick={loadCards}
-        disabled={loading || creating}
-      >
-        <RefreshCw size={16} />
-        Обновить список
-      </button>
-    </main>
+      <section className="panel">
+        <div className="section-heading">
+          <div>
+            <h2>Информация о картах</h2>
+            <p className="muted">Сведения, полученные от банковского сервера.</p>
+          </div>
+          <button className="secondary-button" onClick={loadCards} disabled={loading}>
+            ↻ Обновить
+          </button>
+        </div>
+
+        {cards.map((card) => (
+          <div className="transaction-row" key={card.id}>
+            <div className="transaction-icon">▣</div>
+            <div className="transaction-description">
+              <strong>{card.maskedNumber}</strong>
+              <span>{card.cardholder} · {card.status}</span>
+            </div>
+            <span className="muted">
+              {card.createdAt
+                ? new Date(card.createdAt).toLocaleDateString("ru-RU")
+                : "—"}
+            </span>
+          </div>
+        ))}
+      </section>
+
+      <p className="small-note">
+        Для демонстрационного проекта отображаются только маскированные номера карт.
+      </p>
+    </div>
   );
 }
