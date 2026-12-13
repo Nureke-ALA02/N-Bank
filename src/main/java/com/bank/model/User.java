@@ -1,4 +1,3 @@
-
 package com.bank.model;
 
 import jakarta.persistence.*;
@@ -38,7 +37,7 @@ public class User {
             String iin,
             String firstname,
             String lastname,
-            LocalDate brithDate,
+            LocalDate birthDate,
             String email,
             String password) {
 
@@ -46,7 +45,7 @@ public class User {
         this.iin = iin;
         this.firstName = firstname;
         this.lastName = lastname;
-        this.birthDate = brithDate;
+        this.birthDate = birthDate;
         this.email = email;
         this.password = password;
     }
@@ -89,6 +88,14 @@ public class User {
 
     public void setBrithDate(LocalDate brithDate) {
         this.birthDate = brithDate;
+    }
+
+    public LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(LocalDate birthDate) {
+        this.birthDate = birthDate;
     }
 
     public String getEmail() {

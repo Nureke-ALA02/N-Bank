@@ -22,7 +22,7 @@ public class Transaction {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
-    @Column(nullable = false)
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
     protected Transaction() {
@@ -32,8 +32,7 @@ public class Transaction {
             Long id,
             Account account,
             String type,
-            BigDecimal amount
-    ) {
+            BigDecimal amount) {
         this.id = id;
         this.account = account;
         this.type = type;

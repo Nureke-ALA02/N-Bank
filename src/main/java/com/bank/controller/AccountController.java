@@ -1,4 +1,3 @@
-
 package com.bank.controller;
 
 import com.bank.model.Account;
@@ -29,15 +28,13 @@ public class AccountController {
         this.userService = userService;
     }
 
-    public record AccountResponse(Long id, BigDecimal balance) {
-    }
+    public record AccountResponse(Long id, BigDecimal balance) {}
 
     public record TransactionResponse(
             Long id,
             String type,
             BigDecimal amount,
-            LocalDateTime createdAt) {
-    }
+            LocalDateTime createdAt) {}
 
     @PostMapping("/create/{userId}")
     public AccountResponse createAccount(
@@ -48,16 +45,16 @@ public class AccountController {
 
         if (user == null) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Пользователь не найден"
-            );
+                    HttpStatus.NOT_FOUND,
+                    "Пользователь не найден");
         }
 
-        if (!user.getEmail().equalsIgnoreCase(
+        if (authentication == null
+                || !user.getEmail().equalsIgnoreCase(
                 authentication.getName())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Нельзя создавать счёт для другого пользователя"
-            );
+                    "Нельзя создавать счёт для другого пользователя");
         }
 
         return toAccountResponse(accountService.createAccount(user));
@@ -68,8 +65,7 @@ public class AccountController {
             @PathVariable Long id,
             Authentication authentication) {
 
-        Account account = getOwnedAccount(id, authentication);
-        return account.getBalance();
+        return getOwnedAccount(id, authentication).getBalance();
     }
 
     @PostMapping("/{id}/deposit")
@@ -83,8 +79,7 @@ public class AccountController {
         if (!accountService.deposit(account, amount)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Сумма должна быть больше нуля"
-            );
+                    "Сумма должна быть больше нуля");
         }
 
         return "Счёт пополнен на " + amount + " ₸";
@@ -101,8 +96,7 @@ public class AccountController {
         if (!accountService.withdraw(account, amount)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Недостаточно средств или сумма некорректна"
-            );
+                    "Недостаточно средств или некорректная сумма");
         }
 
         return "Снято " + amount + " ₸";
@@ -129,16 +123,16 @@ public class AccountController {
 
         if (account == null) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Счёт не найден"
-            );
+                    HttpStatus.NOT_FOUND,
+                    "Счёт не найден");
         }
 
-        if (!account.getOwner().getEmail().equalsIgnoreCase(
+        if (authentication == null
+                || !account.getOwner().getEmail().equalsIgnoreCase(
                 authentication.getName())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Нет доступа к этому счёту"
-            );
+                    "Нет доступа к этому счёту");
         }
 
         return account;
@@ -147,17 +141,36 @@ public class AccountController {
     private AccountResponse toAccountResponse(Account account) {
         return new AccountResponse(
                 account.getId(),
-                account.getBalance()
-        );
+                account.getBalance());
     }
 
     private TransactionResponse toTransactionResponse(
             Transaction transaction) {
+
         return new TransactionResponse(
                 transaction.getId(),
                 transaction.getType(),
                 transaction.getAmount(),
-                transaction.getCreatedAt()
-        );
+                transaction.getCreatedAt());
+    }
+    @GetMapping("/my")
+    public AccountResponse getMyAccount(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Необходимо войти в аккаунт"
+            );
+        }
+
+        User user = userService.getUserByEmail(authentication.getName());
+
+        if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Пользователь не найден"
+            );
+        }
+
+        return toAccountResponse(accountService.createAccount(user));
     }
 }

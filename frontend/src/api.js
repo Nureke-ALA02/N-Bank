@@ -1,13 +1,15 @@
-
-const API_URL = "https://nbank-backend.onrender.com";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 export async function apiRequest(path, options = {}) {
   const token = sessionStorage.getItem("token");
 
   const headers = {
-    "Content-Type": "application/json",
     ...options.headers,
   };
+
+  if (options.body && !(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -22,7 +24,7 @@ export async function apiRequest(path, options = {}) {
     });
   } catch {
     throw new Error(
-      "Не удалось подключиться к серверу. Проверь, запущен ли Spring Boot."
+      "Не удалось подключиться к серверу. Проверь, запущен ли Spring Boot на порту 8080."
     );
   }
 

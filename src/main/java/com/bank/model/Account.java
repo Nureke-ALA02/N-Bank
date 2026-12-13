@@ -1,6 +1,5 @@
 package com.bank.model;
 
-import com.bank.model.User;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 

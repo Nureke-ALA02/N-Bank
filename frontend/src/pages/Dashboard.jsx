@@ -1,11 +1,7 @@
 
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-const shortcuts = [
-  { icon: "↗", title: "Перевод", detail: "Отправить деньги" },
-  { icon: "＋", title: "Пополнение", detail: "Пополнить счёт" },
-  { icon: "▤", title: "Платежи", detail: "Оплата услуг" },
-];
+import { apiRequest } from "../api";
 
 function getStoredUser() {
   try {
@@ -15,11 +11,134 @@ function getStoredUser() {
   }
 }
 
+function formatMoney(value) {
+  return new Intl.NumberFormat("ru-KZ", {
+    style: "currency",
+    currency: "KZT",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(value ?? 0));
+}
+
+function formatDate(value) {
+  if (!value) return "Дата не указана";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Дата не указана";
+  }
+
+  return new Intl.DateTimeFormat("ru-KZ", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function getTransactionInfo(type) {
+  const normalizedType = String(type || "").toUpperCase();
+
+  if (normalizedType === "DEPOSIT") {
+    return {
+      title: "Пополнение счёта",
+      sign: "+",
+      className: "transaction-positive",
+    };
+  }
+
+  if (normalizedType === "WITHDRAW") {
+    return {
+      title: "Снятие средств",
+      sign: "−",
+      className: "transaction-negative",
+    };
+  }
+
+  return {
+    title: type || "Операция",
+    sign: "",
+    className: "",
+  };
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const user = getStoredUser();
+
   const firstName = user.firstName || user.name || "Клиент";
   const email = user.email || "Email не указан";
+
+  const [account, setAccount] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [operationLoading, setOperationLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const accountData = await apiRequest("/accounts/my");
+
+      setAccount(accountData);
+
+      const transactionData = await apiRequest(
+        `/accounts/${accountData.id}/transactions`
+      );
+
+      setTransactions(
+        Array.isArray(transactionData) ? transactionData : []
+      );
+    } catch (err) {
+      setError(
+        err.message || "Не удалось загрузить данные счёта."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Первичная загрузка без синхронного изменения состояния в effect.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function initializeDashboard() {
+      try {
+        const accountData = await apiRequest("/accounts/my");
+
+        if (cancelled) return;
+        setAccount(accountData);
+
+        const transactionData = await apiRequest(
+          `/accounts/${accountData.id}/transactions`
+        );
+
+        if (cancelled) return;
+
+        setTransactions(
+          Array.isArray(transactionData) ? transactionData : []
+        );
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.message || "Не удалось загрузить данные счёта."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    initializeDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function logout() {
     sessionStorage.removeItem("token");
@@ -27,44 +146,103 @@ export default function Dashboard() {
     navigate("/login", { replace: true });
   }
 
-  function showComingSoon(feature) {
-    window.alert(`${feature}: подключение к банковскому API ещё не выполнено.`);
+  async function handleMoneyOperation(operation) {
+    if (!account) {
+      setError("Сначала загрузите банковский счёт.");
+      return;
+    }
+
+    const isDeposit = operation === "deposit";
+
+    const input = window.prompt(
+      isDeposit
+        ? "Введите сумму пополнения в тенге:"
+        : "Введите сумму для снятия в тенге:"
+    );
+
+    if (input === null) return;
+
+    const amount = Number(input.trim().replace(",", "."));
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      window.alert("Введите корректную сумму больше нуля.");
+      return;
+    }
+
+    setOperationLoading(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const path =
+        `/accounts/${account.id}/${operation}` +
+        `?amount=${encodeURIComponent(amount)}`;
+
+      await apiRequest(path, {
+        method: "POST",
+      });
+
+      setNotice(
+        isDeposit
+          ? "Счёт успешно пополнен."
+          : "Средства успешно сняты."
+      );
+
+      await loadDashboard();
+    } catch (err) {
+      setError(
+        err.message || "Не удалось выполнить операцию."
+      );
+    } finally {
+      setOperationLoading(false);
+    }
+  }
+
+  function showUnavailable(feature) {
+    window.alert(
+      `Раздел «${feature}» пока не подключён к backend.`
+    );
   }
 
   return (
     <main className="bank-app">
       <aside className="sidebar">
-        <a className="bank-logo" href="/dashboard" aria-label="N-Bank">
+        <a
+          className="bank-logo"
+          href="/dashboard"
+          aria-label="N-Bank"
+        >
           <span className="logo-mark">N</span>
           <span>N-Bank</span>
         </a>
 
-        <p className="side-label">WORKSPACE</p>
+        <p className="side-label">ЛИЧНЫЙ КАБИНЕТ</p>
 
         <nav className="side-nav" aria-label="Основная навигация">
-          <a href="/dashboard" className="nav-item active" aria-current="page">
+          <a
+            href="#overview"
+            className="nav-item active"
+            aria-current="page"
+          >
             <span>▦</span>
             Обзор
           </a>
-          <button
-            className="nav-item"
-            onClick={() => showComingSoon("Мои счета")}
-          >
+
+          <a className="nav-item" href="#account">
             <span>▣</span>
-            Мои счета
-          </button>
-          <button
-            className="nav-item"
-            onClick={() => showComingSoon("История операций")}
-          >
+            Мой счёт
+          </a>
+
+          <a className="nav-item" href="#transactions">
             <span>↕</span>
-            Операции
-          </button>
+            История операций
+          </a>
+
           <button
             className="nav-item"
-            onClick={() => showComingSoon("Платежи")}
+            onClick={() => showUnavailable("Платежи")}
           >
-            <span>⌁</span>
+            <span>▤</span>
             Платежи
           </button>
         </nav>
@@ -82,55 +260,108 @@ export default function Dashboard() {
             <span className="avatar">
               {firstName.charAt(0).toUpperCase()}
             </span>
+
             <span className="profile-info">
               <strong>{firstName}</strong>
               <small>Выйти из аккаунта</small>
             </span>
+
             <span className="profile-arrow">↗</span>
           </button>
         </div>
       </aside>
 
-      <section className="main-panel">
+      <section className="main-panel" id="overview">
         <header className="dashboard-header">
           <div>
-            <p className="breadcrumb">ЛИЧНЫЙ КАБИНЕТ / ОБЗОР</p>
+            <p className="breadcrumb">
+              ЛИЧНЫЙ КАБИНЕТ / ОБЗОР
+            </p>
+
             <h1>Добро пожаловать, {firstName}!</h1>
+
             <p className="header-description">
               Всё самое важное о ваших финансах — в одном месте.
             </p>
           </div>
 
-          <button className="header-avatar" onClick={logout} title="Выйти">
+          <button
+            className="header-avatar"
+            onClick={logout}
+            title="Выйти из аккаунта"
+            aria-label="Выйти из аккаунта"
+          >
             {firstName.charAt(0).toUpperCase()}
           </button>
         </header>
 
+        {error && (
+          <div
+            className="dashboard-message error-message"
+            role="alert"
+          >
+            <strong>Не удалось выполнить запрос</strong>
+            <p>{error}</p>
+            <button onClick={loadDashboard}>
+              Повторить
+            </button>
+          </div>
+        )}
+
+        {notice && (
+          <div
+            className="dashboard-message success-message"
+            role="status"
+          >
+            {notice}
+            <button onClick={() => setNotice("")}>
+              Закрыть
+            </button>
+          </div>
+        )}
+
         <section className="overview-grid">
-          <article className="balance-panel">
+          <article className="balance-panel" id="account">
             <div className="balance-top">
               <div>
                 <p className="balance-label">ОБЩИЙ БАЛАНС</p>
-                <span className="balance-subtitle">Ваши средства</span>
+                <span className="balance-subtitle">
+                  Ваши средства
+                </span>
               </div>
+
               <span className="balance-chip">
                 <span className="status-dot" />
                 N-BANK ACCOUNT
               </span>
             </div>
 
-            <h2 className="balance-amount">— — — —</h2>
+            <h2 className="balance-amount">
+              {loading
+                ? "Загрузка..."
+                : account
+                  ? formatMoney(account.balance)
+                  : "—"}
+            </h2>
+
             <p className="balance-unavailable">
-              Подключите данные счёта, чтобы увидеть текущий баланс.
+              {loading
+                ? "Загружаем данные вашего счёта..."
+                : account
+                  ? `Номер счёта: ${account.id}`
+                  : "Не удалось загрузить счёт. Попробуйте ещё раз."}
             </p>
 
             <div className="balance-divider" />
 
             <div className="balance-footer">
               <div>
-                <span className="balance-footer-label">Владелец счёта</span>
+                <span className="balance-footer-label">
+                  Владелец счёта
+                </span>
                 <strong>{firstName}</strong>
               </div>
+
               <div className="card-decoration" aria-hidden="true">
                 <span />
                 <span />
@@ -145,6 +376,7 @@ export default function Dashboard() {
                 <p className="panel-kicker">ВАШ ПРОФИЛЬ</p>
                 <h2>Аккаунт</h2>
               </div>
+
               <span className="account-icon">◎</span>
             </div>
 
@@ -162,7 +394,7 @@ export default function Dashboard() {
 
             <button
               className="account-action"
-              onClick={() => showComingSoon("Настройки профиля")}
+              onClick={() => showUnavailable("Настройки профиля")}
             >
               Настройки профиля <span>↗</span>
             </button>
@@ -175,54 +407,121 @@ export default function Dashboard() {
               <p className="panel-kicker">БАНКОВСКИЕ СЕРВИСЫ</p>
               <h2>Быстрые действия</h2>
             </div>
-            <span className="subtle-caption">Просто. Быстро. Удобно.</span>
+
+            <span className="subtle-caption">
+              Просто. Быстро. Удобно.
+            </span>
           </div>
 
           <div className="shortcut-grid">
-            {shortcuts.map((item) => (
-              <button
-                className="shortcut-card"
-                key={item.title}
-                onClick={() => showComingSoon(item.title)}
-              >
-                <span className="shortcut-icon">{item.icon}</span>
-                <span className="shortcut-copy">
-                  <strong>{item.title}</strong>
-                  <small>{item.detail}</small>
-                </span>
-                <span className="shortcut-arrow">↗</span>
-              </button>
-            ))}
+            <button
+              className="shortcut-card"
+              disabled={loading || operationLoading || !account}
+              onClick={() => handleMoneyOperation("deposit")}
+            >
+              <span className="shortcut-icon">＋</span>
+              <span className="shortcut-copy">
+                <strong>Пополнение</strong>
+                <small>Пополнить счёт</small>
+              </span>
+              <span className="shortcut-arrow">↗</span>
+            </button>
+
+            <button
+              className="shortcut-card"
+              disabled={loading || operationLoading || !account}
+              onClick={() => handleMoneyOperation("withdraw")}
+            >
+              <span className="shortcut-icon">−</span>
+              <span className="shortcut-copy">
+                <strong>Снятие средств</strong>
+                <small>Снять деньги со счёта</small>
+              </span>
+              <span className="shortcut-arrow">↗</span>
+            </button>
+
+            <button
+              className="shortcut-card"
+              onClick={() => showUnavailable("Переводы")}
+            >
+              <span className="shortcut-icon">↗</span>
+              <span className="shortcut-copy">
+                <strong>Перевод</strong>
+                <small>Перевести деньги</small>
+              </span>
+              <span className="shortcut-arrow">↗</span>
+            </button>
           </div>
+
+          {operationLoading && (
+            <p role="status">Выполняем операцию...</p>
+          )}
         </section>
 
-        <section className="transactions-panel">
+        <section className="transactions-panel" id="transactions">
           <div className="section-title-row">
             <div>
               <p className="panel-kicker">ВАША АКТИВНОСТЬ</p>
               <h2>Последние операции</h2>
             </div>
+
             <button
               className="text-action"
-              onClick={() => showComingSoon("История операций")}
+              onClick={loadDashboard}
+              disabled={loading || operationLoading}
             >
-              Все операции <span>→</span>
+              Обновить <span>↻</span>
             </button>
           </div>
 
-          <div className="empty-transactions">
-            <span className="empty-icon">↕</span>
-            <strong>Здесь появятся ваши операции</strong>
-            <p>
-              Когда подключим историю транзакций из банковского API,
-              вы сможете видеть свои поступления и расходы.
-            </p>
-          </div>
+          {loading ? (
+            <div className="empty-transactions">
+              <p>Загружаем историю операций...</p>
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="empty-transactions">
+              <span className="empty-icon">↕</span>
+              <strong>Операций пока нет</strong>
+              <p>
+                Здесь будут отображаться ваши пополнения и снятия
+                средств после выполнения первой операции.
+              </p>
+            </div>
+          ) : (
+            <div className="transaction-list">
+              {transactions.map((transaction) => {
+                const info = getTransactionInfo(transaction.type);
+
+                return (
+                  <article
+                    className="transaction-item"
+                    key={transaction.id}
+                  >
+                    <div className="transaction-icon">
+                      {info.sign || "•"}
+                    </div>
+
+                    <div className="transaction-details">
+                      <strong>{info.title}</strong>
+                      <small>{formatDate(transaction.createdAt)}</small>
+                    </div>
+
+                    <strong className={info.className}>
+                      {info.sign}
+                      {formatMoney(transaction.amount)}
+                    </strong>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <footer className="dashboard-footer">
-          <span>© 2026 N-Bank</span>
-          <span><span className="status-dot green-dot" /> Ваш личный кабинет</span>
+          <span>
+            <span className="status-dot green-dot" />
+            Ваш личный кабинет N-Bank
+          </span>
         </footer>
       </section>
     </main>
